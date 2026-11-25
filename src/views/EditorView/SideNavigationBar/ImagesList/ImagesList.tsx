@@ -276,6 +276,8 @@ class ImagesList extends React.Component<IProps, IState> {
 
     private handleSortModeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         this.props.updateImageListSortModeAction(e.target.value as ImageSortMode);
+        // the focused select would keep the keys (shortcuts are off while it has the focus)
+        e.target.blur();
     };
 
     private toggleSortOrderLock = () => {

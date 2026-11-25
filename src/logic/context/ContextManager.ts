@@ -45,7 +45,11 @@ export class ContextManager {
     private static updateCtx(context: ContextType): void {
         store.dispatch(updateActiveContext(context));
         switch (context) {
+            // The side bars share the editor shortcuts: navigating, tagging or undoing must not
+            // depend on whether the last click went to the image, the image list or the labels.
             case ContextType.EDITOR:
+            case ContextType.LEFT_NAVBAR:
+            case ContextType.RIGHT_NAVBAR:
                 ContextManager.actions = EditorContext.getActions();
                 break;
             case ContextType.POPUP:
@@ -107,12 +111,30 @@ export class ContextManager {
         if (ContextManager.isTypingInTextField(event) && event.key !== 'Escape') {
             return;
         }
+        // A focused select takes arrows and letters to change its value (the image list sort):
+        // they go to it alone, not to the shortcuts as well.
+        if (event.target instanceof HTMLSelectElement && event.key !== 'Escape') {
+            return;
+        }
+        let isShortcut: boolean = false;
         for (let i = 0; i < ContextManager.actions.length; i++) {
             const hotKey: HotKeyAction = ContextManager.actions[i];
             if (ContextManager.matchCombo(ContextManager.activeCombo, hotKey.keyCombo)) {
+                isShortcut = true;
                 hotKey.action(event);
             }
         }
+        // A button keeps the focus once clicked (e.g. the image list filters): Space or Enter as a
+        // shortcut must not also press it again.
+        if (isShortcut && ContextManager.isFocusedOnButton(event)) {
+            event.preventDefault();
+        }
+    }
+
+    private static isFocusedOnButton(event: KeyboardEvent): boolean {
+        const target = event.target;
+        return target instanceof HTMLButtonElement || (target instanceof HTMLInputElement &&
+            NON_TEXT_INPUT_TYPES.includes(target.type.toLowerCase()));
     }
 
     // Fires onRelease for actions whose combo was matching right before this key let go - i.e. the
