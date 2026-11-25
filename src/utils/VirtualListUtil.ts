@@ -120,4 +120,30 @@ export class VirtualListUtil {
         }
         return {first: low, end};
     }
+
+    // The scrollTop that brings [itemTop, itemBottom] into view with the least scrolling, keeping
+    // up to `margin` px of free room around it (room to see the neighbours), or null when the item
+    // already shows with that room. The margin shrinks when the viewport is too small for it.
+    public static getScrollTopToReveal(
+        scrollTop: number,
+        viewportHeight: number,
+        itemTop: number,
+        itemBottom: number,
+        contentHeight: number,
+        margin: number
+    ): number | null {
+        const room: number = Math.max(Math.min(margin, (viewportHeight - (itemBottom - itemTop)) / 2), 0);
+        const maxScrollTop: number = Math.max(contentHeight - viewportHeight, 0);
+        let target: number | null = null;
+        if (itemTop - room < scrollTop) {
+            target = itemTop - room;
+        } else if (itemBottom + room > scrollTop + viewportHeight) {
+            target = itemBottom + room - viewportHeight;
+        }
+        if (target === null) {
+            return null;
+        }
+        const clamped: number = Math.min(Math.max(target, 0), maxScrollTop);
+        return clamped === scrollTop ? null : clamped;
+    }
 }

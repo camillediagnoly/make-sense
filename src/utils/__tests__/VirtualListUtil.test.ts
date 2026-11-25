@@ -54,3 +54,34 @@ describe('VirtualListUtil.findVisibleRange', () => {
         expect(VirtualListUtil.findVisibleRange(0, () => 0, 100, 0, 100)).toEqual({ first: 0, end: 0 });
     });
 });
+
+describe('VirtualListUtil.getScrollTopToReveal', () => {
+    // viewport of 300 px over a content of 1000 px, items of 100 px, a margin of one item
+    const reveal = (scrollTop: number, itemTop: number, viewportHeight: number = 300) =>
+        VirtualListUtil.getScrollTopToReveal(scrollTop, viewportHeight, itemTop, itemTop + 100, 1000, 100);
+
+    it('does not move when the item already shows with its margin', () => {
+        expect(reveal(200, 300)).toBeNull();
+    });
+
+    it('scrolls up just enough to show the item and the one above', () => {
+        expect(reveal(400, 300)).toBe(200);
+        expect(reveal(250, 300)).toBe(200);
+    });
+
+    it('scrolls down just enough to show the item and the one below', () => {
+        expect(reveal(0, 200)).toBe(100);
+        expect(reveal(0, 600)).toBe(500);
+    });
+
+    it('shrinks the margin when the viewport is too small for it', () => {
+        // 150 px viewport: 25 px of room on each side
+        expect(reveal(0, 300, 150)).toBe(275);
+    });
+
+    it('stays within the content', () => {
+        expect(reveal(300, 0)).toBe(0);
+        expect(reveal(0, 900)).toBe(700);
+        expect(reveal(0, 0)).toBeNull();
+    });
+});
