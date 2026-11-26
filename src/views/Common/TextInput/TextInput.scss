@@ -71,7 +71,10 @@ input {
   position: relative;
 }
 
+// The usual blue text selection, readable on the dark fields (the image search, label names...).
+// It was rgba(var(--leading-color), .3): --leading-color holds a hex color, which made it an
+// invalid color at computed time, so every selection in the app was transparent.
 ::selection {
-  background: rgba($secondaryColor, .3);
-  background: rgba(var(--leading-color), .3);
+  background: #3a7bd5;
+  color: #fff;
 }
