@@ -1,5 +1,6 @@
 import { ImageFilterMode } from '../../data/enums/ImageFilterMode';
 import { ImageSortMode } from '../../data/enums/ImageSortMode';
+import { ImageTagFilterMode } from '../../data/enums/ImageTagFilterMode';
 import { LabelType } from '../../data/enums/LabelType';
 import { LabelStatus } from '../../data/enums/LabelStatus';
 import { ImageClassCriteria } from '../../store/general/types';
@@ -636,5 +637,41 @@ describe('ImageFilterUtil patient order', () => {
             sortMode: ImageSortMode.BY_PATIENT,
         });
         expect(ImageFilterUtil.getPatientGroups(images, sorted).map((group) => group.count)).toEqual([2, 2]);
+    });
+});
+
+describe('ImageFilterUtil tag filter', () => {
+    const withTags = (image: ImageData, tags: string[]): ImageData => ({ ...image, tags });
+    const images = [
+        withTags(createImageData('image-0', []), ['good']),
+        createImageData('image-1', []),
+        withTags(createImageData('image-2', []), []),
+        withTags(createImageData('image-3', ['A']), ['bad', 'blurry']),
+    ];
+    const filter = (tagFilter, filterMode = ImageFilterMode.ALL) =>
+        ImageFilterUtil.getFilteredImageIndices(images, LabelType.IMAGE_RECOGNITION, { filterMode, tagFilter });
+
+    it('keeps every image without a tag filter or on All', () => {
+        expect(ImageFilterUtil.getFilteredImageIndices(images, LabelType.IMAGE_RECOGNITION, {})).toEqual([0, 1, 2, 3]);
+        expect(filter({ mode: ImageTagFilterMode.ALL, untaggedLocked: false, lockedUntaggedImageIds: [] }))
+            .toEqual([0, 1, 2, 3]);
+    });
+
+    it('splits tagged and untagged images', () => {
+        expect(filter({ mode: ImageTagFilterMode.TAGGED, untaggedLocked: false, lockedUntaggedImageIds: [] }))
+            .toEqual([0, 3]);
+        expect(filter({ mode: ImageTagFilterMode.UNTAGGED, untaggedLocked: false, lockedUntaggedImageIds: [] }))
+            .toEqual([1, 2]);
+    });
+
+    it('keeps the images untagged when the lock closed, tagged since or not', () => {
+        expect(ImageFilterUtil.getUntaggedImageIds(images)).toEqual(['image-1', 'image-2']);
+        expect(filter({ mode: ImageTagFilterMode.UNTAGGED, untaggedLocked: true, lockedUntaggedImageIds: ['image-0', 'image-2'] }))
+            .toEqual([0, 2]);
+    });
+
+    it('combines with the labeled filter', () => {
+        expect(filter({ mode: ImageTagFilterMode.TAGGED, untaggedLocked: false, lockedUntaggedImageIds: [] }, ImageFilterMode.UNLABELED))
+            .toEqual([0]);
     });
 });

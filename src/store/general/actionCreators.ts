@@ -1,5 +1,12 @@
 import { ISize } from "../../interfaces/ISize";
-import { ClassSanityCheckSettings, GeneralActionTypes, ImageClassCriteria, ProjectData, ShortcutItem } from "./types";
+import {
+    ClassSanityCheckSettings,
+    GeneralActionTypes,
+    ImageClassCriteria,
+    ImageListTagFilter,
+    ProjectData,
+    ShortcutItem
+} from "./types";
 import { Action } from "../Actions";
 import { PopupWindowType } from "../../data/enums/PopupWindowType";
 import { CustomCursorStyle } from "../../data/enums/CustomCursorStyle";
@@ -221,6 +228,17 @@ export function updateImageListSortOrderLock(
         payload: {
             imageListSortOrderLocked,
             lockedImageSortOrderIds,
+        },
+    };
+}
+
+export function updateImageListTagFilter(
+    imageListTagFilter: ImageListTagFilter
+): GeneralActionTypes {
+    return {
+        type: Action.UPDATE_IMAGE_LIST_TAG_FILTER,
+        payload: {
+            imageListTagFilter,
         },
     };
 }

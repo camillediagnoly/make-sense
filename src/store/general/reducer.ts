@@ -4,6 +4,7 @@ import { CustomCursorStyle } from "../../data/enums/CustomCursorStyle";
 import { ViewPointSettings } from "../../settings/ViewPointSettings";
 import { PlatformUtil } from "../../utils/PlatformUtil";
 import { ImageFilterMode } from "../../data/enums/ImageFilterMode";
+import { ImageTagFilterMode } from "../../data/enums/ImageTagFilterMode";
 import { ImageSortMode } from "../../data/enums/ImageSortMode";
 import { BrowserSettingsStorage } from "../../utils/BrowserSettingsStorage";
 
@@ -217,6 +218,11 @@ const initialState: GeneralState = {
   lockedImageSortOrderIds: [],
   keepLabeledInUnlabeled: false,
   keptUnlabeledImageIds: [],
+  imageListTagFilter: {
+    mode: ImageTagFilterMode.ALL,
+    untaggedLocked: false,
+    lockedUntaggedImageIds: [],
+  },
   imageClassCriteria: [],
   imageClassCriteriaLocked: false,
   lockedImageClassCriteriaImageIds: [],
@@ -365,6 +371,12 @@ export function generalReducer(
         ...state,
         keepLabeledInUnlabeled: action.payload.keepLabeledInUnlabeled,
         keptUnlabeledImageIds: action.payload.keptUnlabeledImageIds,
+      };
+    }
+    case Action.UPDATE_IMAGE_LIST_TAG_FILTER: {
+      return {
+        ...state,
+        imageListTagFilter: action.payload.imageListTagFilter,
       };
     }
     case Action.UPDATE_IMAGE_CLASS_CRITERIA: {

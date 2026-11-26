@@ -9,10 +9,12 @@ import { LabelType } from "../data/enums/LabelType";
 import { LabelStatus } from "../data/enums/LabelStatus";
 import { ImageFilterMode } from "../data/enums/ImageFilterMode";
 import { ImageSortMode } from "../data/enums/ImageSortMode";
+import { ImageTagFilterMode } from "../data/enums/ImageTagFilterMode";
 import {
     ImageClassBooleanOperator,
     ImageClassCriteria,
     ImageClassExpressionCriteria,
+    ImageListTagFilter,
     LegacyImageClassCriteria,
 } from "../store/general/types";
 import { ImageGroupUtil } from "./ImageGroupUtil";
@@ -28,6 +30,7 @@ export type ImageListFilterOptions = {
     lockedClassCriteriaImageIds?: string[];
     keepLabeledInUnlabeled?: boolean;
     keptUnlabeledImageIds?: string[];
+    tagFilter?: ImageListTagFilter;
     sortMode?: ImageSortMode;
     lockedImageSortOrderIds?: string[];
 };
@@ -85,6 +88,17 @@ export class ImageFilterUtil {
             default:
                 return false;
         }
+    }
+
+    public static isImageTagged(imageData: ImageData): boolean {
+        return TagUtil.getImageTags(imageData).length > 0;
+    }
+
+    // The ids of the images without any tag - the snapshot the Untagged lock keeps
+    public static getUntaggedImageIds(imagesData: ImageData[]): string[] {
+        return imagesData
+            .filter((imageData: ImageData) => !ImageFilterUtil.isImageTagged(imageData))
+            .map((imageData: ImageData) => imageData.id);
     }
 
     private static getImageAssignedLabelIds(imageData: ImageData): Set<string> {
@@ -872,6 +886,7 @@ export class ImageFilterUtil {
             options.lockedClassCriteriaImageIds ?? [],
             options.keepLabeledInUnlabeled ?? false,
             options.keptUnlabeledImageIds ?? [],
+            options.tagFilter ?? null,
             options.sortMode ?? ImageSortMode.DEFAULT,
             options.lockedImageSortOrderIds ?? [],
         ];
@@ -925,6 +940,7 @@ export class ImageFilterUtil {
             lockedClassCriteriaImageIds = [],
             keepLabeledInUnlabeled = false,
             keptUnlabeledImageIds = [],
+            tagFilter = null,
             sortMode = ImageSortMode.DEFAULT,
             lockedImageSortOrderIds = [],
         }: ImageListFilterOptions = {}
@@ -938,6 +954,10 @@ export class ImageFilterUtil {
         const hasValidCriteria = normalizedCriteria.length === 0 || !!criteriaAst;
         const keptUnlabeledImageIdSet = new Set<string>(keptUnlabeledImageIds);
         const lockedClassCriteriaImageIdSet = new Set<string>(lockedClassCriteriaImageIds);
+        const tagFilterMode: ImageTagFilterMode = tagFilter?.mode ?? ImageTagFilterMode.ALL;
+        const lockedUntaggedImageIdSet = tagFilter?.untaggedLocked
+            ? new Set<string>(tagFilter.lockedUntaggedImageIds)
+            : null;
 
         const filteredIndices = imagesData
             .map((image, index) => ({ image, index }))
@@ -956,6 +976,15 @@ export class ImageFilterUtil {
                         : !ImageFilterUtil.isImageLabeled(image, labelType);
                 }
 
+                let matchesTagFilter = true;
+                if (tagFilterMode === ImageTagFilterMode.TAGGED) {
+                    matchesTagFilter = ImageFilterUtil.isImageTagged(image);
+                } else if (tagFilterMode === ImageTagFilterMode.UNTAGGED) {
+                    matchesTagFilter = lockedUntaggedImageIdSet
+                        ? lockedUntaggedImageIdSet.has(image.id)
+                        : !ImageFilterUtil.isImageTagged(image);
+                }
+
                 const assignedLabelIds = ImageFilterUtil.getImageAssignedLabelIds(image);
                 const assignedClassLabelIds = ImageFilterUtil.getImageAssignedClassLabelIds(image);
 
@@ -971,7 +1000,7 @@ export class ImageFilterUtil {
                     );
                 }
 
-                return matchesSearch && matchesFilter && criteriaResult;
+                return matchesSearch && matchesFilter && matchesTagFilter && criteriaResult;
             })
             .map(({ index }) => index);
 

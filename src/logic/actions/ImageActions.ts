@@ -69,6 +69,7 @@ export class ImageActions {
     const lockedClassCriteriaImageIds: string[] = GeneralSelector.getLockedImageClassCriteriaImageIds();
     const keepLabeledInUnlabeled: boolean = GeneralSelector.getKeepLabeledInUnlabeled();
     const keptUnlabeledImageIds: string[] = GeneralSelector.getKeptUnlabeledImageIds();
+    const tagFilter = GeneralSelector.getImageListTagFilter();
     const sortMode: ImageSortMode = GeneralSelector.getImageListSortMode();
     const lockedImageSortOrderIds: string[] = GeneralSelector.getImageListSortOrderLocked()
       ? GeneralSelector.getLockedImageSortOrderIds()
@@ -81,6 +82,7 @@ export class ImageActions {
       lockedClassCriteriaImageIds,
       keepLabeledInUnlabeled,
       keptUnlabeledImageIds,
+      tagFilter,
       sortMode,
       lockedImageSortOrderIds,
     });
