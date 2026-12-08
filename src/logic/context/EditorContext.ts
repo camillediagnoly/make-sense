@@ -17,6 +17,8 @@ import { ShortcutItem } from '../../store/general/types';
 import { ImageHistoryActions } from '../actions/ImageHistoryActions';
 import { ImageExportActions } from '../actions/ImageExportActions';
 import { TagActions } from '../actions/TagActions';
+import { GeneralSelector } from '../../store/selectors/GeneralSelector';
+import { ViewPointSettings } from '../../settings/ViewPointSettings';
 
 export class EditorContext extends BaseContext {
     private static getShortcutByName(name: string): ShortcutItem | undefined {
@@ -25,6 +27,10 @@ export class EditorContext extends BaseContext {
 
     // Define empty array that will be populated by initializeActions
     public static actions: HotKeyAction[] = [];
+
+    private static isZoomedIn(): boolean {
+        return GeneralSelector.getZoom() > ViewPointSettings.MIN_ZOOM;
+    }
 
     public static initializeActions() {
         // Create a mapping of action handlers
@@ -83,13 +89,22 @@ export class EditorContext extends BaseContext {
             'Zoom Out': (event: KeyboardEvent) => {
                 ViewPortActions.zoomOut();
             },
+            // Left and Right pan a zoomed-in image; with nothing to pan they change the image
             'Move Right': (event: KeyboardEvent) => {
                 event.preventDefault();
-                ViewPortActions.translateViewPortPosition(Direction.RIGHT);
+                if (EditorContext.isZoomedIn()) {
+                    ViewPortActions.translateViewPortPosition(Direction.RIGHT);
+                } else {
+                    ImageActions.getNextImage();
+                }
             },
             'Move Left': (event: KeyboardEvent) => {
                 event.preventDefault();
-                ViewPortActions.translateViewPortPosition(Direction.LEFT);
+                if (EditorContext.isZoomedIn()) {
+                    ViewPortActions.translateViewPortPosition(Direction.LEFT);
+                } else {
+                    ImageActions.getPreviousImage();
+                }
             },
             'Move Up': (event: KeyboardEvent) => {
                 event.preventDefault();
@@ -153,6 +168,12 @@ export class EditorContext extends BaseContext {
                 ImageActions.cancelPendingNavigation();
             },
             'Next Image': (event: KeyboardEvent) => {
+                ImageActions.cancelPendingNavigation();
+            },
+            'Move Right': (event: KeyboardEvent) => {
+                ImageActions.cancelPendingNavigation();
+            },
+            'Move Left': (event: KeyboardEvent) => {
                 ImageActions.cancelPendingNavigation();
             },
         };

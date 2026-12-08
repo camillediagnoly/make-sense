@@ -13,6 +13,9 @@ const NON_TEXT_INPUT_TYPES: string[] = [
     'button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'
 ];
 
+// Keys that switch a state on or off rather than being held down with the rest of a combo.
+const LOCK_KEYS: string[] = ['CapsLock', 'NumLock', 'ScrollLock'];
+
 export class ContextManager {
     private static activeCombo: string[] = [];
     // The keys each physical key (event.code) produced while held down. Letting go of Shift first
@@ -66,6 +69,10 @@ export class ContextManager {
 
     private static onDown(event: KeyboardEvent): void {
         const keyCode: string = ContextManager.getKeyCodeFromEvent(event);
+        // Caps Lock and the other lock keys switch a state, they are not held as part of a combo
+        if (LOCK_KEYS.includes(keyCode)) {
+            return;
+        }
         if (!ContextManager.isInCombo(keyCode)) {
             ContextManager.addToCombo(keyCode);
         }
@@ -119,7 +126,7 @@ export class ContextManager {
         let isShortcut: boolean = false;
         for (let i = 0; i < ContextManager.actions.length; i++) {
             const hotKey: HotKeyAction = ContextManager.actions[i];
-            if (ContextManager.matchCombo(ContextManager.activeCombo, hotKey.keyCombo)) {
+            if (ContextManager.matchActiveCombo(hotKey.keyCombo, event)) {
                 isShortcut = true;
                 hotKey.action(event);
             }
@@ -145,7 +152,7 @@ export class ContextManager {
             if (!hotKey.onRelease || hotKey.keyCombo.indexOf(releasedKeyCode) === -1) {
                 continue;
             }
-            if (ContextManager.matchCombo(ContextManager.activeCombo, hotKey.keyCombo)) {
+            if (ContextManager.matchActiveCombo(hotKey.keyCombo, event)) {
                 hotKey.onRelease(event);
             }
         }
@@ -184,6 +191,36 @@ export class ContextManager {
 
     private static getKeyCodeFromEvent(event: KeyboardEvent): string {
         return event.key;
+    }
+
+    // With Caps Lock on, a key still matches the shortcut it would match with Caps Lock off: "A"
+    // moves to the previous image like "a", and a digit key toggles its tag like Shift + digit.
+    // The digit key goes by its physical key (event.code): Caps Lock types the digit on a Windows
+    // AZERTY keyboard, but the Linux French layout still types "&", "é", ... with Caps Lock on.
+    private static matchActiveCombo(keyCombo: string[], event: KeyboardEvent): boolean {
+        const activeCombo: string[] = ContextManager.activeCombo;
+        if (ContextManager.matchCombo(activeCombo, keyCombo)) {
+            return true;
+        }
+        const isCapsLockOn: boolean = !!event.getModifierState && event.getModifierState('CapsLock');
+        if (!isCapsLockOn || activeCombo.includes('Shift')) {
+            return false;
+        }
+        const lowerCaseCombo: string[] = activeCombo.map((keyCode: string) =>
+            keyCode.length === 1 ? keyCode.toLowerCase() : keyCode
+        );
+        if (ContextManager.matchCombo(lowerCaseCombo, keyCombo)) {
+            return true;
+        }
+        const digitMatch: RegExpMatchArray | null = (event.code || '').match(/^Digit([0-9])$/);
+        if (!digitMatch) {
+            return false;
+        }
+        const pressedKeys: Set<string> = ContextManager.keysByCode.get(event.code) || new Set([event.key]);
+        const digitCombo: string[] = lowerCaseCombo
+            .filter((keyCode: string) => !pressedKeys.has(keyCode))
+            .concat(digitMatch[1], 'Shift');
+        return ContextManager.matchCombo(digitCombo, keyCombo);
     }
 
     private static matchCombo(combo1: string[], combo2: string[]): boolean {

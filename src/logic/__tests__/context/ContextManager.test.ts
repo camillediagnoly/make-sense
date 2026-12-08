@@ -78,6 +78,68 @@ describe('ContextManager key combos', () => {
         expect(previousImage).toHaveBeenCalledTimes(1);
     });
 
+    it('matches a Shift + digit shortcut when the digit is typed with Caps Lock on', () => {
+        const toggleTag = jest.fn();
+        setActions([{ keyCombo: ['Shift', '1'], action: toggleTag }]);
+
+        // On an AZERTY keyboard with Caps Lock on, the & key types "1" without Shift
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', code: 'Digit1', modifierCapsLock: true }));
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: '1', code: 'Digit1', modifierCapsLock: true }));
+
+        expect(toggleTag).toHaveBeenCalledTimes(1);
+        expect(ContextManager.getActiveCombo()).toEqual([]);
+    });
+
+    it('matches a Shift + digit shortcut on the digit key with Caps Lock on, even typing "&"', () => {
+        const toggleTag = jest.fn();
+        setActions([{ keyCombo: ['Shift', '1'], action: toggleTag }]);
+
+        // The Linux French layout still types "&" on that key with Caps Lock on
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'CapsLock', code: 'CapsLock', modifierCapsLock: true }));
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'CapsLock', code: 'CapsLock', modifierCapsLock: true }));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: '&', code: 'Digit1', modifierCapsLock: true }));
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: '&', code: 'Digit1', modifierCapsLock: true }));
+
+        expect(toggleTag).toHaveBeenCalledTimes(1);
+        expect(ContextManager.getActiveCombo()).toEqual([]);
+    });
+
+    it('matches a Shift + digit shortcut when Caps Lock went down without ever coming up', () => {
+        const toggleTag = jest.fn();
+        setActions([{ keyCombo: ['Shift', '1'], action: toggleTag }]);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'CapsLock', code: 'CapsLock', modifierCapsLock: true }));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: '&', code: 'Digit1', modifierCapsLock: true }));
+
+        expect(toggleTag).toHaveBeenCalledTimes(1);
+    });
+
+    it('matches a letter shortcut when the letter is typed with Caps Lock on', () => {
+        const previousImage = jest.fn();
+        const changeFolder = jest.fn();
+        setActions([
+            { keyCombo: ['a'], action: previousImage },
+            { keyCombo: ['Shift', 'A'], action: changeFolder },
+        ]);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', code: 'KeyQ', modifierCapsLock: true }));
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'A', code: 'KeyQ', modifierCapsLock: true }));
+
+        expect(previousImage).toHaveBeenCalledTimes(1);
+        expect(changeFolder).not.toHaveBeenCalled();
+        expect(ContextManager.getActiveCombo()).toEqual([]);
+    });
+
+    it('does not match a Shift + digit shortcut on a bare digit with Caps Lock off', () => {
+        const toggleTag = jest.fn();
+        setActions([{ keyCombo: ['Shift', '1'], action: toggleTag }]);
+
+        dispatchPhysicalKey('keydown', '1', 'Digit1');
+        dispatchPhysicalKey('keyup', '1', 'Digit1');
+
+        expect(toggleTag).not.toHaveBeenCalled();
+    });
+
     it('releases every character a held key typed while Shift changed', () => {
         setActions([]);
 
