@@ -5,10 +5,11 @@ import Scrollbars from 'react-custom-scrollbars-2';
 import './StatisticsPanel.scss';
 import { AppState } from '../../../../store';
 import { ImageData, LabelName, TagConfig } from '../../../../store/labels/types';
-import { ImageClassCriteria, ImageClassExpressionCriteria } from '../../../../store/general/types';
+import { ImageClassCriteria, ImageClassExpressionCriteria, ImageListTagFilter } from '../../../../store/general/types';
 import { updateActivePopupType, updateImageClassCriteria } from '../../../../store/general/actionCreators';
 import { LabelType } from '../../../../data/enums/LabelType';
 import { ImageFilterMode } from '../../../../data/enums/ImageFilterMode';
+import { ImageTagFilterMode } from '../../../../data/enums/ImageTagFilterMode';
 import { PopupWindowType } from '../../../../data/enums/PopupWindowType';
 import { Settings } from '../../../../settings/Settings';
 import { ImageFilterUtil } from '../../../../utils/ImageFilterUtil';
@@ -36,6 +37,7 @@ interface IProps {
     searchText: string;
     keepLabeledInUnlabeled: boolean;
     keptUnlabeledImageIds: string[];
+    tagFilter: ImageListTagFilter;
     imageClassCriteria: ImageClassCriteria[];
     imageClassCriteriaLocked: boolean;
     lockedImageClassCriteriaImageIds: string[];
@@ -67,6 +69,7 @@ const StatisticsPanel: React.FC<IProps> = (
         searchText,
         keepLabeledInUnlabeled,
         keptUnlabeledImageIds,
+        tagFilter,
         imageClassCriteria,
         imageClassCriteriaLocked,
         lockedImageClassCriteriaImageIds,
@@ -95,6 +98,7 @@ const StatisticsPanel: React.FC<IProps> = (
             lockedClassCriteriaImageIds: lockedImageClassCriteriaImageIds,
             keepLabeledInUnlabeled,
             keptUnlabeledImageIds,
+            tagFilter,
         }),
         [
             imagesData,
@@ -106,6 +110,7 @@ const StatisticsPanel: React.FC<IProps> = (
             lockedImageClassCriteriaImageIds,
             keepLabeledInUnlabeled,
             keptUnlabeledImageIds,
+            tagFilter,
         ]
     );
 
@@ -180,6 +185,11 @@ const StatisticsPanel: React.FC<IProps> = (
             descriptions.push('labeled images only');
         } else if (filterMode === ImageFilterMode.UNLABELED) {
             descriptions.push('unlabeled images only');
+        }
+        if (tagFilter.mode === ImageTagFilterMode.TAGGED) {
+            descriptions.push('tagged images only');
+        } else if (tagFilter.mode === ImageTagFilterMode.UNTAGGED) {
+            descriptions.push('untagged images only');
         }
         return descriptions;
     };
@@ -482,6 +492,7 @@ const mapStateToProps = (state: AppState) => ({
     searchText: state.general.imageListSearchText,
     keepLabeledInUnlabeled: state.general.keepLabeledInUnlabeled,
     keptUnlabeledImageIds: state.general.keptUnlabeledImageIds,
+    tagFilter: state.general.imageListTagFilter,
     imageClassCriteria: state.general.imageClassCriteria,
     imageClassCriteriaLocked: state.general.imageClassCriteriaLocked,
     lockedImageClassCriteriaImageIds: state.general.lockedImageClassCriteriaImageIds,

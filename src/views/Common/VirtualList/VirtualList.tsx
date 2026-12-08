@@ -100,21 +100,53 @@ export class VirtualList extends React.Component<IProps, IState> {
         }
     };
 
-    private scrollToRequestedIndex = () => {
+    public componentDidUpdate(prevProps: Readonly<IProps>): void {
+        if (prevProps.scrollToIndex !== this.props.scrollToIndex) {
+            this.revealRequestedIndex();
+        }
+    }
+
+    // The top of a child, or of its section header when it opens a section
+    private getRequestedChildTop = (): number | null => {
         const {scrollToIndex} = this.props;
         const anchor = this.childAnchors && this.childAnchors[scrollToIndex];
-
-        if (!this.scrollbars || !anchor) {
-            return;
+        if (!anchor) {
+            return null;
         }
-
-        // A child opening a section is scrolled to along with its header
         const sectionIndex = this.sectionHeaderTops.length > 0
             ? (this.props.sectionStarts || []).indexOf(scrollToIndex)
             : -1;
-        this.scrollbars.scrollTop(sectionIndex !== -1
-            ? this.sectionHeaderTops[sectionIndex]
-            : anchor.y);
+        return sectionIndex !== -1 ? this.sectionHeaderTops[sectionIndex] : anchor.y;
+    };
+
+    private scrollToRequestedIndex = () => {
+        const childTop = this.getRequestedChildTop();
+        if (!this.scrollbars || childTop === null) {
+            return;
+        }
+        this.scrollbars.scrollTop(childTop);
+    };
+
+    // Follows the requested child (the active image) with the least scrolling, keeping one row of
+    // room around it so the next child shows too - nothing moves while it is already in view.
+    private revealRequestedIndex = () => {
+        const childTop = this.getRequestedChildTop();
+        if (!this.scrollbars || childTop === null || !this.contentSize) {
+            return;
+        }
+        const {childSize, scrollToIndex} = this.props;
+        const {scrollTop, clientHeight} = this.scrollbars.getValues();
+        const nextScrollTop = VirtualListUtil.getScrollTopToReveal(
+            scrollTop,
+            clientHeight,
+            childTop,
+            this.childAnchors[scrollToIndex].y + childSize.height,
+            this.contentSize.height,
+            childSize.height
+        );
+        if (nextScrollTop !== null) {
+            this.scrollbars.scrollTop(nextScrollTop);
+        }
     };
 
     private getVirtualListStyle = ():React.CSSProperties => {

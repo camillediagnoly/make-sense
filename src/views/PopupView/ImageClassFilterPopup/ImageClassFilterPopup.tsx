@@ -8,6 +8,7 @@ import { ImageData, LabelName, TagConfig, TagName } from '../../../store/labels/
 import {
     ImageClassCriteria,
     ImageClassExpressionCriteria,
+    ImageListTagFilter,
 } from '../../../store/general/types';
 import {
     updateActivePopupType,
@@ -55,6 +56,7 @@ interface IProps {
     searchText: string;
     keepLabeledInUnlabeled: boolean;
     keptUnlabeledImageIds: string[];
+    tagFilter: ImageListTagFilter;
     imageClassCriteria: ImageClassCriteria[];
     imageClassCriteriaLocked: boolean;
     lockedImageClassCriteriaImageIds: string[];
@@ -122,6 +124,7 @@ const ImageClassFilterPopup: React.FC<IProps> = (
         searchText,
         keepLabeledInUnlabeled,
         keptUnlabeledImageIds,
+        tagFilter,
         imageClassCriteria,
         imageClassCriteriaLocked,
         lockedImageClassCriteriaImageIds,
@@ -257,6 +260,7 @@ const ImageClassFilterPopup: React.FC<IProps> = (
                 lockedClassCriteriaImageIds: lockedImageClassCriteriaImageIds,
                 keepLabeledInUnlabeled,
                 keptUnlabeledImageIds,
+                tagFilter,
             }).length,
         [
             imagesData,
@@ -268,6 +272,7 @@ const ImageClassFilterPopup: React.FC<IProps> = (
             lockedImageClassCriteriaImageIds,
             keepLabeledInUnlabeled,
             keptUnlabeledImageIds,
+            tagFilter,
         ]
     );
 
@@ -830,6 +835,7 @@ const mapStateToProps = (state: AppState) => ({
     searchText: state.general.imageListSearchText,
     keepLabeledInUnlabeled: state.general.keepLabeledInUnlabeled,
     keptUnlabeledImageIds: state.general.keptUnlabeledImageIds,
+    tagFilter: state.general.imageListTagFilter,
     imageClassCriteria: state.general.imageClassCriteria,
     imageClassCriteriaLocked: state.general.imageClassCriteriaLocked,
     lockedImageClassCriteriaImageIds: state.general.lockedImageClassCriteriaImageIds,

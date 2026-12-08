@@ -1,0 +1,21 @@
+@import '../../../settings/Settings';
+
+.GoHomePopupContent {
+  align-self: stretch;
+  padding: 30px 40px;
+  color: white;
+  font-size: 15px;
+  line-height: 1.5;
+
+  > p {
+    margin: 0;
+
+    & + p {
+      margin-top: 10px;
+    }
+
+    &.Secondary {
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+}

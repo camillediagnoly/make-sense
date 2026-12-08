@@ -26,6 +26,33 @@
     align-items: center;
     align-content: space-between;
 
+    .HomeButton {
+      align-self: stretch;
+      width: 32px;
+      margin-right: 6px;
+      padding: 0;
+      border: none;
+      border-radius: 3px;
+      background: transparent;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s, color 0.2s;
+
+      > svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      &:hover {
+        background-color: $darkThemeSecondColor;
+        color: $secondaryColor; // fallback if new css variables are not supported by browser
+        color: var(--leading-color);
+      }
+    }
+
     .NavigationBarGroupWrapper {
       margin: 4px 0;
 

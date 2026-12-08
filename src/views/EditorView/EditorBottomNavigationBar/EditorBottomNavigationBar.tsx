@@ -13,7 +13,7 @@ import { ImageFilterMode } from "../../../data/enums/ImageFilterMode";
 import { ImageSortMode } from "../../../data/enums/ImageSortMode";
 import { ImageFilterUtil } from "../../../utils/ImageFilterUtil";
 import { LabelType } from "../../../data/enums/LabelType";
-import { ImageClassCriteria } from "../../../store/general/types";
+import { ImageClassCriteria, ImageListTagFilter } from "../../../store/general/types";
 
 interface IProps {
     size: ISize;
@@ -29,6 +29,7 @@ interface IProps {
     lockedImageSortOrderIds: string[];
     keepLabeledInUnlabeled: boolean;
     keptUnlabeledImageIds: string[];
+    tagFilter: ImageListTagFilter;
     imageClassCriteria: ImageClassCriteria[];
     imageClassCriteriaLocked: boolean;
     lockedImageClassCriteriaImageIds: string[];
@@ -47,6 +48,7 @@ const EditorBottomNavigationBar: React.FC<IProps> = ({
     lockedImageSortOrderIds,
     keepLabeledInUnlabeled,
     keptUnlabeledImageIds,
+    tagFilter,
     imageClassCriteria,
     imageClassCriteriaLocked,
     lockedImageClassCriteriaImageIds
@@ -59,6 +61,7 @@ const EditorBottomNavigationBar: React.FC<IProps> = ({
         lockedClassCriteriaImageIds: lockedImageClassCriteriaImageIds,
         keepLabeledInUnlabeled,
         keptUnlabeledImageIds,
+        tagFilter,
         sortMode,
         lockedImageSortOrderIds: sortOrderLocked ? lockedImageSortOrderIds : [],
     });
@@ -156,6 +159,7 @@ const mapStateToProps = (state: AppState) => ({
     lockedImageSortOrderIds: state.general.lockedImageSortOrderIds,
     keepLabeledInUnlabeled: state.general.keepLabeledInUnlabeled,
     keptUnlabeledImageIds: state.general.keptUnlabeledImageIds,
+    tagFilter: state.general.imageListTagFilter,
     imageClassCriteria: state.general.imageClassCriteria,
     imageClassCriteriaLocked: state.general.imageClassCriteriaLocked,
     lockedImageClassCriteriaImageIds: state.general.lockedImageClassCriteriaImageIds

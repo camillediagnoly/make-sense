@@ -70,8 +70,8 @@ const EditorContainer: React.FC<IProps> = (
             return;
         }
 
-        // Like the tags panel, the statistics never take the left side bar context (which has no
-        // shortcut at all): the editor shortcuts keep working while the stats update live.
+        // Like the tags panel, the statistics never take the left side bar context: it only
+        // highlights the image list, the editor shortcuts work in every context but popups.
         if (tab === 'STATISTICS' && activeContext === ContextType.LEFT_NAVBAR)
             ContextManager.switchCtx(ContextType.EDITOR);
         else if (tab === 'IMAGES' && !leftTabStatus)
@@ -113,8 +113,8 @@ const EditorContainer: React.FC<IProps> = (
             return;
         }
 
-        // The right side bar context has no shortcut at all, so the tags panel never takes it:
-        // tagging relies on the editor shortcuts (Shift+1...9, previous / next image, undo).
+        // The right side bar context only highlights the labels panel (the editor shortcuts work
+        // in every context but popups), so the tags panel does not take it.
         if (tab === 'TAGS' && activeContext === ContextType.RIGHT_NAVBAR)
             ContextManager.switchCtx(ContextType.EDITOR);
         else if (tab === 'LABELS' && !rightTabStatus)

@@ -62,7 +62,10 @@ export const GenericYesNoPopup: React.FC<IProps> = (
     };
 
     return (
-        <div className={classNames('GenericYesNoPopup', popupClassName)}>
+        <div className={classNames('GenericYesNoPopup', popupClassName, {
+            // Three buttons need more room than the default width
+            'withExtraAction': !!(extraActionLabel && onExtraAction)
+        })}>
             <div className='Header'>
                 {title}
             </div>

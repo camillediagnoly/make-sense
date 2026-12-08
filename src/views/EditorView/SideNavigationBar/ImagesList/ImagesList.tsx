@@ -13,15 +13,17 @@ import {ImageActions} from "../../../../logic/actions/ImageActions";
 import {EventType} from "../../../../data/enums/EventType";
 import {ImageFilterMode} from "../../../../data/enums/ImageFilterMode";
 import {ImageSortMode} from "../../../../data/enums/ImageSortMode";
+import {ImageTagFilterMode} from "../../../../data/enums/ImageTagFilterMode";
 import {ImageFilterUtil, ImagePatientGroup} from "../../../../utils/ImageFilterUtil";
 import {
     updateImageListFilterMode,
+    updateImageListTagFilter,
     updateImageListSearchText,
     updateImageListSortMode,
     updateImageListSortOrderLock,
     updateKeepLabeledInUnlabeled
 } from "../../../../store/general/actionCreators";
-import {ImageClassCriteria} from "../../../../store/general/types";
+import {ImageClassCriteria, ImageListTagFilter} from "../../../../store/general/types";
 
 interface IProps {
     activeImageIndex: number | null;
@@ -34,6 +36,7 @@ interface IProps {
     lockedImageSortOrderIds: string[];
     keepLabeledInUnlabeled: boolean;
     keptUnlabeledImageIds: string[];
+    tagFilter: ImageListTagFilter;
     imageClassCriteria: ImageClassCriteria[];
     imageClassCriteriaLocked: boolean;
     lockedImageClassCriteriaImageIds: string[];
@@ -50,6 +53,7 @@ interface IProps {
         keepLabeledInUnlabeled: boolean,
         keptUnlabeledImageIds?: string[]
     ) => any;
+    updateImageListTagFilterAction: (tagFilter: ImageListTagFilter) => any;
 }
 
 const PATIENT_HEADER_HEIGHT_PX = 26;
@@ -121,6 +125,7 @@ class ImagesList extends React.Component<IProps, IState> {
             lockedImageSortOrderIds,
             keepLabeledInUnlabeled,
             keptUnlabeledImageIds,
+            tagFilter,
             imageClassCriteria,
             imageClassCriteriaLocked,
             lockedImageClassCriteriaImageIds,
@@ -136,6 +141,7 @@ class ImagesList extends React.Component<IProps, IState> {
             lockedClassCriteriaImageIds: lockedImageClassCriteriaImageIds,
             keepLabeledInUnlabeled,
             keptUnlabeledImageIds,
+            tagFilter,
             sortMode,
             lockedImageSortOrderIds: sortOrderLocked ? lockedImageSortOrderIds : [],
         });
@@ -193,8 +199,8 @@ class ImagesList extends React.Component<IProps, IState> {
         ImageActions.getImageByIndex(index)
     };
 
-    componentDidUpdate(prevProps: IProps) {
-        const filterChanged =
+    private haveFiltersChanged = (prevProps: IProps): boolean => {
+        return (
             prevProps.activeLabelType !== this.props.activeLabelType ||
             prevProps.searchText !== this.props.searchText ||
             prevProps.sortMode !== this.props.sortMode ||
@@ -203,9 +209,15 @@ class ImagesList extends React.Component<IProps, IState> {
             prevProps.filterMode !== this.props.filterMode ||
             prevProps.keepLabeledInUnlabeled !== this.props.keepLabeledInUnlabeled ||
             prevProps.keptUnlabeledImageIds !== this.props.keptUnlabeledImageIds ||
+            prevProps.tagFilter !== this.props.tagFilter ||
             prevProps.imageClassCriteria !== this.props.imageClassCriteria ||
             prevProps.imageClassCriteriaLocked !== this.props.imageClassCriteriaLocked ||
-            prevProps.lockedImageClassCriteriaImageIds !== this.props.lockedImageClassCriteriaImageIds;
+            prevProps.lockedImageClassCriteriaImageIds !== this.props.lockedImageClassCriteriaImageIds
+        );
+    };
+
+    componentDidUpdate(prevProps: IProps) {
+        const filterChanged = this.haveFiltersChanged(prevProps);
 
         const currentFilteredIndices = this.getFilteredImages();
         const filteredImagesChanged =
@@ -276,6 +288,8 @@ class ImagesList extends React.Component<IProps, IState> {
 
     private handleSortModeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         this.props.updateImageListSortModeAction(e.target.value as ImageSortMode);
+        // the focused select would keep the keys (shortcuts are off while it has the focus)
+        e.target.blur();
     };
 
     private toggleSortOrderLock = () => {
@@ -322,6 +336,82 @@ class ImagesList extends React.Component<IProps, IState> {
         ).map((index: number) => imagesData[index].id);
 
         this.props.updateKeepLabeledInUnlabeledAction(true, keptUnlabeledImageIds);
+    };
+
+    // Untagged comes with its lock closed: tagging an image keeps it in the list (and active), so
+    // the next tag shortcut cannot land on the next image.
+    private setTagFilterMode = (mode: ImageTagFilterMode) => {
+        if (mode === this.props.tagFilter.mode) {
+            return;
+        }
+        const isUntagged = mode === ImageTagFilterMode.UNTAGGED;
+        this.props.updateImageListTagFilterAction({
+            mode,
+            untaggedLocked: isUntagged,
+            lockedUntaggedImageIds: isUntagged
+                ? ImageFilterUtil.getUntaggedImageIds(this.props.imagesData)
+                : [],
+        });
+    };
+
+    private toggleUntaggedLock = () => {
+        const {tagFilter, imagesData} = this.props;
+        this.props.updateImageListTagFilterAction({
+            ...tagFilter,
+            untaggedLocked: !tagFilter.untaggedLocked,
+            lockedUntaggedImageIds: tagFilter.untaggedLocked
+                ? []
+                : ImageFilterUtil.getUntaggedImageIds(imagesData),
+        });
+    };
+
+    private renderTagFilterButtons = () => {
+        const {tagFilter} = this.props;
+        const isUntaggedActive = tagFilter.mode === ImageTagFilterMode.UNTAGGED;
+        return (
+            <div className="FilterButtons">
+                <button
+                    className={`FilterButton ${tagFilter.mode === ImageTagFilterMode.ALL ? 'active' : ''}`}
+                    onClick={() => this.setTagFilterMode(ImageTagFilterMode.ALL)}
+                    title="Images with or without tags"
+                >
+                    All
+                </button>
+                <button
+                    className={`FilterButton ${tagFilter.mode === ImageTagFilterMode.TAGGED ? 'active' : ''}`}
+                    onClick={() => this.setTagFilterMode(ImageTagFilterMode.TAGGED)}
+                    title="Images with at least one tag"
+                >
+                    Tagged
+                </button>
+                <div className={`UnlabeledFilterControls ${isUntaggedActive ? 'with-lock' : ''}`}>
+                    <button
+                        className={`FilterButton ${isUntaggedActive ? 'active' : ''}`}
+                        onClick={() => this.setTagFilterMode(ImageTagFilterMode.UNTAGGED)}
+                        title="Images without any tag"
+                    >
+                        Untagged
+                    </button>
+                    {isUntaggedActive && (
+                        <button
+                            type="button"
+                            className={`FreezeUnlabeledButton ${tagFilter.untaggedLocked ? 'locked' : 'unlocked'}`}
+                            title={tagFilter.untaggedLocked ? 'Unfreeze Untagged list' : 'Freeze Untagged list'}
+                            aria-label={tagFilter.untaggedLocked ? 'Unfreeze Untagged list' : 'Freeze Untagged list'}
+                            aria-pressed={tagFilter.untaggedLocked}
+                            onClick={this.toggleUntaggedLock}
+                        >
+                            <img
+                                className="FreezeUnlabeledIcon"
+                                src={tagFilter.untaggedLocked ? 'ico/lock-closed.svg' : 'ico/lock-open.svg'}
+                                alt=""
+                                aria-hidden="true"
+                            />
+                        </button>
+                    )}
+                </div>
+            </div>
+        );
     };
 
     private renderSearchAndFilter = () => {
@@ -417,6 +507,7 @@ class ImagesList extends React.Component<IProps, IState> {
                         )}
                     </div>
                 </div>
+                {this.renderTagFilterButtons()}
             </div>
         );
     };
@@ -470,6 +561,7 @@ const mapStateToProps = (state: AppState) => ({
     lockedImageSortOrderIds: state.general.lockedImageSortOrderIds,
     keepLabeledInUnlabeled: state.general.keepLabeledInUnlabeled,
     keptUnlabeledImageIds: state.general.keptUnlabeledImageIds,
+    tagFilter: state.general.imageListTagFilter,
     imageClassCriteria: state.general.imageClassCriteria,
     imageClassCriteriaLocked: state.general.imageClassCriteriaLocked,
     lockedImageClassCriteriaImageIds: state.general.lockedImageClassCriteriaImageIds,
@@ -485,5 +577,6 @@ export default connect(
         updateImageListSortModeAction: updateImageListSortMode,
         updateImageListSortOrderLockAction: updateImageListSortOrderLock,
         updateKeepLabeledInUnlabeledAction: updateKeepLabeledInUnlabeled,
+        updateImageListTagFilterAction: updateImageListTagFilter,
     }
 )(ImagesList);

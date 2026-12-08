@@ -5,7 +5,7 @@ import { CustomCursorStyle } from "../../data/enums/CustomCursorStyle";
 import { ProjectType } from "../../data/enums/ProjectType";
 import { ImageFilterMode } from "../../data/enums/ImageFilterMode";
 import { ImageSortMode } from "../../data/enums/ImageSortMode";
-import { ClassSanityCheckSettings, ImageClassCriteria } from "../general/types";
+import { ClassSanityCheckSettings, ImageClassCriteria, ImageListTagFilter } from "../general/types";
 import { MeasurementFunctionByName } from "../../data/measurements/MeasurementFunctionData";
 
 export class GeneralSelector {
@@ -99,6 +99,10 @@ export class GeneralSelector {
 
     public static getKeptUnlabeledImageIds(): string[] {
         return store.getState().general.keptUnlabeledImageIds;
+    }
+
+    public static getImageListTagFilter(): ImageListTagFilter {
+        return store.getState().general.imageListTagFilter;
     }
 
     public static getImageClassCriteria(): ImageClassCriteria[] {

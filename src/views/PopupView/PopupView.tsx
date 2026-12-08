@@ -5,6 +5,7 @@ import { AppState } from '../../store';
 import { connect } from 'react-redux';
 import InsertLabelNamesPopup from './InsertLabelNamesPopup/InsertLabelNamesPopup';
 import ExitProjectPopup from './ExitProjectPopup/ExitProjectPopup';
+import GoHomePopup from './GoHomePopup/GoHomePopup';
 import LoadMoreImagesPopup from './LoadMoreImagesPopup/LoadMoreImagesPopup';
 import SuggestLabelNamesPopup from './SuggestLabelNamesPopup/SuggestLabelNamesPopup';
 import { CSSHelper } from '../../logic/helpers/CSSHelper';
@@ -33,6 +34,8 @@ const PopupView: React.FC<IProps> = ({ activePopupType }) => {
                 return <ImportAnnotationsConfirmPopup />;
             case PopupWindowType.UPDATE_LABEL:
                 return <InsertLabelNamesPopup />;
+            case PopupWindowType.GO_HOME:
+                return <GoHomePopup/>;
             case PopupWindowType.EXIT_PROJECT:
                 return <ExitProjectPopup />;
             case PopupWindowType.IMPORT_IMAGES:

@@ -6,6 +6,7 @@ import { ContextType } from "../../data/enums/ContextType";
 import { ProjectType } from "../../data/enums/ProjectType";
 import { ImageFilterMode } from "../../data/enums/ImageFilterMode";
 import { ImageSortMode } from "../../data/enums/ImageSortMode";
+import { ImageTagFilterMode } from "../../data/enums/ImageTagFilterMode";
 import { MeasurementFunctionByName } from "../../data/measurements/MeasurementFunctionData";
 
 export type ProjectData = {
@@ -92,6 +93,7 @@ export type GeneralState = {
     lockedImageSortOrderIds: string[];
     keepLabeledInUnlabeled: boolean;
     keptUnlabeledImageIds: string[];
+    imageListTagFilter: ImageListTagFilter;
     imageClassCriteria: ImageClassCriteria[];
     imageClassCriteriaLocked: boolean;
     lockedImageClassCriteriaImageIds: string[];
@@ -241,6 +243,22 @@ interface UpdateImageListSortOrderLock {
     };
 }
 
+// The All / Tagged / Untagged row of the image list, on top of the All / Labeled / Unlabeled one.
+// While untaggedLocked, Untagged keeps the images that were untagged when the lock closed
+// (lockedUntaggedImageIds): tagging one does not drop it, so a second tag cannot land on the next.
+export interface ImageListTagFilter {
+    mode: ImageTagFilterMode;
+    untaggedLocked: boolean;
+    lockedUntaggedImageIds: string[];
+}
+
+interface UpdateImageListTagFilter {
+    type: typeof Action.UPDATE_IMAGE_LIST_TAG_FILTER;
+    payload: {
+        imageListTagFilter: ImageListTagFilter;
+    };
+}
+
 interface UpdateKeepLabeledInUnlabeled {
     type: typeof Action.UPDATE_KEEP_LABELED_IN_UNLABELED;
     payload: {
@@ -339,6 +357,7 @@ export type GeneralActionTypes =
     | UpdateImageListSortMode
     | UpdateImageListSortOrderLock
     | UpdateKeepLabeledInUnlabeled
+    | UpdateImageListTagFilter
     | UpdateImageClassCriteria
     | UpdateImageClassCriteriaLock
     | UpdateClassSanityCheckSettings
