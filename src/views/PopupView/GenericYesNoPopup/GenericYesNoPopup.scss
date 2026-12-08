@@ -13,6 +13,24 @@
   flex-wrap: nowrap;
   overflow: hidden;
 
+  // A label wrapping on two lines is unreadable: the button style draws both lines on top of each other
+  .Footer .TextButton {
+    white-space: nowrap;
+  }
+
+  &.withExtraAction {
+    width: 640px;
+    max-width: calc(100% - 32px);
+
+    .Footer {
+      padding: 0 30px;
+
+      .TextButton {
+        padding: 20px 22px;
+      }
+    }
+  }
+
   .Header {
     align-self: stretch;
     height: 40px;

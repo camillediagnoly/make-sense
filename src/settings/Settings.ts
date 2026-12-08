@@ -37,6 +37,7 @@ export class Settings {
         PopupWindowType.IMPORT_ANNOTATIONS,
         PopupWindowType.BACKUP_SETTINGS,
         PopupWindowType.EXIT_PROJECT,
+        PopupWindowType.GO_HOME,
         PopupWindowType.DELETE_IMAGE,
         PopupWindowType.UPDATE_LABEL,
         PopupWindowType.EDIT_TAGS,
