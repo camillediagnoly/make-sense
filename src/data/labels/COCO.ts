@@ -30,6 +30,10 @@ export type COCOAnnotation = {
 
 export type COCOMeasurementConfig = { [functionId: string]: number[] }
 
+// What an imported file may hold: a flat list of category ids per function, or a list of
+// groups of ids (one group per measurement, as in a file merged from several projects)
+export type COCOMeasurementConfigInput = { [functionId: string]: number[] | number[][] }
+
 export type COCOTagGroup = {
     name: string;
     tags: string[];
@@ -40,7 +44,7 @@ export type COCOObject = {
     images: COCOImage[],
     annotations: COCOAnnotation[],
     categories: COCOCategory[],
-    meas_config?: COCOMeasurementConfig,
+    meas_config?: COCOMeasurementConfigInput,
     tag_names?: string[],
     tag_groups?: COCOTagGroup[]
 }

@@ -1,4 +1,4 @@
-import { COCOImporter } from '../../../import/coco/COCOImporter';
+import { COCOImporter, LabelNameMap } from '../../../import/coco/COCOImporter';
 import { COCOExporter } from '../../../export/polygon/COCOExporter';
 import { COCOImage, COCOObject } from '../../../../data/labels/COCO';
 import { LabelType } from '../../../../data/enums/LabelType';
@@ -248,5 +248,36 @@ describe('COCOImporter applyLabels method with tag groups', () => {
         // then
         expect(result.tagConfig.groupNames).toEqual(['Valid']);
         expect(result.tagConfig.tags.map((tag: TagName) => [tag.name, tag.groupName])).toEqual([['Physio', undefined]]);
+    });
+});
+
+describe('COCOImporter mapMeasurementConfig method', () => {
+    class TestCOCOImporter extends COCOImporter {
+        public static map(measConfig: COCOObject['meas_config'], labelNameMap: LabelNameMap) {
+            return COCOImporter.mapMeasurementConfig(measConfig, labelNameMap);
+        }
+    }
+    const names = ['p-g.k:4V-1', 'p-g.k:4V-2', 'p-f.k:CI-1', 'p-f.k:CI-2', 'p-b.k:AVL-1'];
+    const labelNameMap: LabelNameMap = names.reduce((map: LabelNameMap, name, index) => {
+        map[index + 1] = { id: `label-${index + 1}`, name };
+        return map;
+    }, {});
+
+    it('should read a flat list of category ids', () => {
+        expect(TestCOCOImporter.map({ PAIRED_DISTANCE_RATIO: [1, 2], CHAIN_DISTANCE_RATIO: [5] }, labelNameMap))
+            .toEqual({ 'p-g.k:4V': 'PAIRED_DISTANCE_RATIO', 'p-b.k:AVL': 'CHAIN_DISTANCE_RATIO' });
+    });
+
+    it('should read a list of groups of category ids', () => {
+        expect(TestCOCOImporter.map({ PAIRED_DISTANCE_RATIO: [[1, 2], [3, 4]], CHAIN_DISTANCE_RATIO: [[5]] }, labelNameMap))
+            .toEqual({
+                'p-g.k:4V': 'PAIRED_DISTANCE_RATIO',
+                'p-f.k:CI': 'PAIRED_DISTANCE_RATIO',
+                'p-b.k:AVL': 'CHAIN_DISTANCE_RATIO'
+            });
+    });
+
+    it('should return nothing without a meas_config', () => {
+        expect(TestCOCOImporter.map(undefined, labelNameMap)).toEqual({});
     });
 });

@@ -1,6 +1,6 @@
 import {ImageData, LabelName, TagConfig, TagName} from '../../../store/labels/types';
 import {LabelsSelector} from '../../../store/selectors/LabelsSelector';
-import {COCOCategory, COCOImage, COCOMeasurementConfig, COCOObject, COCOTagGroup} from '../../../data/labels/COCO';
+import {COCOCategory, COCOImage, COCOMeasurementConfigInput, COCOObject, COCOTagGroup} from '../../../data/labels/COCO';
 import { v4 as uuidv4 } from 'uuid';
 import {ArrayUtil, PartitionResult} from '../../../utils/ArrayUtil';
 import {ImageDataUtil} from '../../../utils/ImageDataUtil';
@@ -183,7 +183,7 @@ export class COCOImporter extends AnnotationImporter {
     }
 
     protected static mapMeasurementConfig(
-        measConfig: COCOMeasurementConfig | undefined,
+        measConfig: COCOMeasurementConfigInput | undefined,
         labelNameMap: LabelNameMap,
     ): MeasurementFunctionByName {
         if (!measConfig) {
@@ -196,7 +196,12 @@ export class COCOImporter extends AnnotationImporter {
                     return measurementFunctionByName;
                 }
 
-                keypointIds.forEach((keypointId) => {
+                // Both [1, 2, 3, 4] and [[1, 2, 3, 4], [24, 25, 26, 27]] are accepted
+                const flatKeypointIds: unknown[] = (keypointIds as unknown[]).flat();
+                flatKeypointIds.forEach((keypointId) => {
+                    if (typeof keypointId !== 'number') {
+                        return;
+                    }
                     const labelName = labelNameMap[keypointId]?.name;
                     const parsedKeypointName = labelName
                         ? parseKeypointName(labelName)
